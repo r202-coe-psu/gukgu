@@ -5,10 +5,11 @@ from flask_mongoengine import MongoEngine
 from .users import User, USER_ROLES
 from .oauth2 import OAuth2Token
 from .projects import (
-    Project,
     PROJECT_STATUS_CHOICES,
     PROJECT_STAGE_CHOICES,
     PROJECT_SOURCE_CHOICES,
+    PROJECT_project_type_CHOICES,
+    Project,
 )
 from .tasks import Task, TASK_STATUS_CHOICES
 
@@ -20,6 +21,7 @@ __all__ = [
     "PROJECT_STATUS_CHOICES",
     "PROJECT_STAGE_CHOICES",
     "PROJECT_SOURCE_CHOICES",
+    "PROJECT_project_type_CHOICES",
     "Task",
     "TASK_STATUS_CHOICES",
 ]

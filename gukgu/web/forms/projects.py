@@ -1,6 +1,8 @@
 from flask_wtf import FlaskForm
 from wtforms import (
     DateField,
+    FieldList,
+    HiddenField,
     SelectField,
     SelectMultipleField,
     StringField,
@@ -8,7 +10,11 @@ from wtforms import (
     validators,
 )
 
-from gukgu.models.projects import PROJECT_SOURCE_CHOICES, PROJECT_STAGE_CHOICES
+from gukgu.models import (
+    PROJECT_SOURCE_CHOICES,
+    PROJECT_STAGE_CHOICES,
+    PROJECT_project_type_CHOICES,
+)
 
 
 class ProjectForm(FlaskForm):
@@ -16,30 +22,48 @@ class ProjectForm(FlaskForm):
         "ชื่อโปรเจกต์",
         [validators.InputRequired(), validators.Length(max=255)],
     )
-    source = SelectField("มาจาก", choices=PROJECT_SOURCE_CHOICES)
-    stage = SelectField("ขั้นของงาน", choices=PROJECT_STAGE_CHOICES)
+    advisor = StringField(
+        "อาจารย์ที่ปรึกษา",
+        [validators.Optional(), validators.Length(max=255)],
+    )
+    source = SelectField(
+        "จาก", [validators.InputRequired()], choices=PROJECT_SOURCE_CHOICES
+    )
+    project_type = SelectField(
+        "สายงานวิจัย", [validators.InputRequired()], choices=PROJECT_project_type_CHOICES
+    )
+    stage = SelectField(
+        "สถานะ", [validators.InputRequired()], choices=PROJECT_STAGE_CHOICES
+    )
     description = TextAreaField("รายละเอียด", [validators.Optional()])
-    deadline = DateField("กำหนดส่ง", [validators.Optional()])
+    members = FieldList(
+        StringField("ชื่อสมาชิก", [validators.Optional(), validators.Length(max=255)]),
+        label="สมาชิก",
+        min_entries=1,
+    )
+    deadline = DateField("กำหนดเสร็จ", [validators.Optional()])
     # Choices (active users only) are set in the view; any other id is rejected
-    members = SelectMultipleField(
-        "สมาชิกโปรเจกต์", choices=[], validators=[validators.Optional()]
+    member_users = SelectMultipleField(
+        "บัญชีสมาชิก (จัดการงานย่อยได้)",
+        choices=[],
+        validators=[validators.Optional()],
     )
 
-    def set_member_choices(self, users):
-        self.members.choices = [(str(user.id), user.get_fullname()) for user in users]
+    def set_member_user_choices(self, users):
+        self.member_users.choices = [
+            (str(user.id), user.get_fullname()) for user in users
+        ]
 
 
 class SearchProjectForm(FlaskForm):
     class Meta:
         csrf = False
 
-    search = StringField(
-        "ค้นหาโปรเจกต์",
-        [validators.Optional(), validators.Length(max=64)],
+    search = StringField("ค้นหา", [validators.Optional(), validators.Length(max=64)])
+    source = SelectField(
+        "ที่มา",
+        [validators.Optional()],
+        choices=[("", "ที่มา: ทุกแหล่งที่มา")]
+        + [(value, f"ที่มา: {label}") for value, label in PROJECT_SOURCE_CHOICES],
     )
-    # Empty value means "all stages"; rendered as filter tabs on the index page
-    stage = SelectField(
-        "ขั้นของงาน",
-        choices=[("", "ทั้งหมด")] + PROJECT_STAGE_CHOICES,
-        validators=[validators.Optional()],
-    )
+    stage = HiddenField("สถานะ", [validators.Optional()])

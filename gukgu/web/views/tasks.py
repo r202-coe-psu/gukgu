@@ -102,7 +102,7 @@ def create_or_edit(task_id):
             "assignee": str(task.assignee.id) if task.assignee else "",
         }
     )
-    form.set_assignee_choices(project.members)
+    form.set_assignee_choices(project.member_users)
     if not form.validate_on_submit():
         return render_template(
             "tasks/create_or_edit.html", form=form, task=task, project=project

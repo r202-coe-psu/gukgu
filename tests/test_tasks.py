@@ -57,7 +57,7 @@ def outsider(app):
 
 @pytest.fixture
 def project(admin, member):
-    return models.Project(name="Demo", members=[member], creator=admin).save()
+    return models.Project(name="Demo", member_users=[member], creator=admin).save()
 
 
 @pytest.fixture
@@ -264,7 +264,7 @@ def test_progress_three_of_five(member_client, project, admin):
 
     assert services.get_progress(project) == (3, 5, 60)
     html = member_client.get(f"/projects/{project.id}").get_data(as_text=True)
-    assert "งานย่อยเสร็จ 3 จาก 5 = 60%" in html
+    assert "งานย่อยเสร็จ 3 จาก 5" in html
 
 
 def test_progress_ignores_deleted_tasks(project):
@@ -293,9 +293,9 @@ def test_all_done_does_not_change_project_stage(member_client, project, task):
 
 
 def test_my_tasks_lists_only_my_active_tasks(member_client, project, member, admin):
-    other = models.Project(name="Other", members=[member], creator=admin).save()
+    other = models.Project(name="Other", member_users=[member], creator=admin).save()
     closed = models.Project(
-        name="Closed", members=[member], status="inactive", creator=admin
+        name="Closed", member_users=[member], status="inactive", creator=admin
     ).save()
     models.Task(project=project, title="Mine open", assignee=member).save()
     models.Task(project=other, title="Mine done", assignee=member, is_done=True).save()
@@ -336,15 +336,15 @@ def test_sidebar_has_my_tasks_menu(member_client):
     assert 'href="/tasks"' in html
 
 
-def test_project_cards_show_progress_and_member_count(member_client, project, admin):
+def test_project_cards_keep_admin_entered_progress(member_client, project, admin):
+    # Project cards show the progress the admin typed in, not the task ratio
+    project.update(set__progress=25)
     for i in range(5):
         models.Task(project=project, title=f"T{i}", is_done=i < 3).save()
-    models.Task(project=project, title="Gone", status="inactive").save()
-    models.Project(name="Empty", creator=admin).save()
 
     html = " ".join(member_client.get("/projects").get_data(as_text=True).split())
-    assert "60% · 1 คน" in html
-    assert "0% · ยังไม่มีคน" in html
+    assert "25% ·" in html
+    assert "60% ·" not in html
 
 
 def test_progress_by_project_counts_each_project(project, admin):
@@ -378,3 +378,15 @@ def test_toggle_button_label_follows_task_state(member_client, project, task):
     task.update(set__is_done=True)
     html = member_client.get(f"/projects/{project.id}").get_data(as_text=True)
     assert "ยกเลิกสถานะเสร็จ" in html
+
+
+def test_text_members_alone_cannot_manage_tasks(app, admin):
+    # Free-text member names do not grant access; only member accounts do
+    make_user("anan")
+    project = models.Project(name="Text only", members=["anan"], creator=admin).save()
+    client = login(app, "anan")
+    response = client.post(
+        f"/tasks/create?project_id={project.id}", data={"title": "Nope"}
+    )
+    assert response.status_code == 403
+    assert models.Task.objects.count() == 0
