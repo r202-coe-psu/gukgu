@@ -40,6 +40,10 @@
       <i class="ph ph-plus"></i> เพิ่มสมาชิก
     </button>
   </fieldset>
+  {{ renderer.render_select_field(form.member_users, class_="h-auto") }}
+  <p class="text-sm text-base-content/60">
+    คนที่เลือกในช่องนี้จะเพิ่ม/แก้/ลบ/ติ๊กงานย่อยของโปรเจกต์ได้ และเลือกเป็นคนรับผิดชอบงานได้
+  </p>
   {{ renderer.base_render(form.deadline) }}
 
   <div class="flex justify-end gap-2 pt-4">

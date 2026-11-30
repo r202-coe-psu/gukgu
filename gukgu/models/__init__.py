@@ -11,6 +11,7 @@ from .projects import (
     PROJECT_project_type_CHOICES,
     Project,
 )
+from .tasks import Task, TASK_STATUS_CHOICES
 
 __all__ = [
     "User",
@@ -21,6 +22,8 @@ __all__ = [
     "PROJECT_STAGE_CHOICES",
     "PROJECT_SOURCE_CHOICES",
     "PROJECT_project_type_CHOICES",
+    "Task",
+    "TASK_STATUS_CHOICES",
 ]
 
 db = MongoEngine()

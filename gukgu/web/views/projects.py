@@ -6,6 +6,7 @@ from flask_mongoengine import Pagination
 from mongoengine.queryset.visitor import Q
 
 from gukgu import models
+from gukgu.services import tasks as task_services
 from gukgu.web import forms
 from gukgu.web.utils.acl import roles_required
 
@@ -69,7 +70,26 @@ def index():
 @login_required
 def view(project_id):
     project = models.Project.objects.get(id=project_id)
-    return render_template("projects/view.html", project=project)
+
+    tasks = (
+        models.Task.objects(project=project, status="active")
+        .order_by("created_date")
+        .select_related()
+    )
+    can_manage_tasks = current_user.is_admin() or project.has_member(current_user)
+    task_form = None
+    if can_manage_tasks:
+        task_form = forms.tasks.TaskForm()
+        task_form.set_assignee_choices(project.member_users)
+
+    return render_template(
+        "projects/view.html",
+        project=project,
+        tasks=tasks,
+        task_form=task_form,
+        can_manage_tasks=can_manage_tasks,
+        task_progress=task_services.get_progress(project),
+    )
 
 
 @module.route("/create", methods=["GET", "POST"], defaults={"project_id": None})
@@ -81,6 +101,13 @@ def create_or_edit(project_id):
         project = models.Project.objects.get(id=project_id)
 
     form = forms.projects.ProjectForm(obj=project)
+    form.set_member_user_choices(
+        models.User.objects(status="active").order_by("first_name", "username")
+    )
+    if request.method == "GET":
+        # obj gives User documents; the select works with id strings
+        form.member_users.data = [str(user.id) for user in project.member_users]
+
     if not form.validate_on_submit():
         return render_template(
             "projects/create_or_edit.html", form=form, project=project
@@ -91,6 +118,13 @@ def create_or_edit(project_id):
     project.members = [
         name.strip() for name in project.members if name and name.strip()
     ]
+    # populate_obj copied id strings; replace them with active User documents
+    selected_ids = form.member_users.data or []
+    users_by_id = {
+        str(user.id): user
+        for user in models.User.objects(id__in=selected_ids, status="active")
+    }
+    project.member_users = [users_by_id[i] for i in selected_ids if i in users_by_id]
     if not project_id:
         project.creator = current_user._get_current_object()
 

@@ -4,6 +4,7 @@ from wtforms import (
     FieldList,
     HiddenField,
     SelectField,
+    SelectMultipleField,
     StringField,
     TextAreaField,
     validators,
@@ -41,6 +42,17 @@ class ProjectForm(FlaskForm):
         min_entries=1,
     )
     deadline = DateField("กำหนดเสร็จ", [validators.Optional()])
+    # Choices (active users only) are set in the view; any other id is rejected
+    member_users = SelectMultipleField(
+        "บัญชีสมาชิก (จัดการงานย่อยได้)",
+        choices=[],
+        validators=[validators.Optional()],
+    )
+
+    def set_member_user_choices(self, users):
+        self.member_users.choices = [
+            (str(user.id), user.get_fullname()) for user in users
+        ]
 
 
 class SearchProjectForm(FlaskForm):

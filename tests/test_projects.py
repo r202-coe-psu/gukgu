@@ -130,3 +130,62 @@ def test_user_cannot_edit(user_client, project):
     assert response.status_code == 403
     project.reload()
     assert project.name == "Demo"
+
+
+# --- Member accounts used by project tasks ---
+
+
+def test_admin_can_set_member_users(admin_client):
+    alice = models.User(username="alice", roles=["user"]).save()
+    bob = models.User(username="bob", roles=["user"]).save()
+    response = admin_client.post(
+        "/projects/create",
+        data={
+            "name": "Team",
+            "source": "department",
+            "project_type": "AI/LLM",
+            "stage": "open",
+            "member_users": [str(alice.id), str(bob.id)],
+        },
+    )
+    assert response.status_code == 302
+    project = models.Project.objects.get(name="Team")
+    assert {u.username for u in project.member_users} == {"alice", "bob"}
+
+    # Editing replaces the account list
+    admin_client.post(
+        f"/projects/{project.id}/edit",
+        data={
+            "name": "Team",
+            "source": "department",
+            "project_type": "AI/LLM",
+            "stage": "open",
+            "member_users": [str(bob.id)],
+        },
+    )
+    project.reload()
+    assert [u.username for u in project.member_users] == ["bob"]
+
+
+def test_edit_form_shows_current_member_users(admin_client, admin):
+    alice = models.User(username="alice", roles=["user"]).save()
+    project = models.Project(name="Team", member_users=[alice], creator=admin).save()
+    html = admin_client.get(f"/projects/{project.id}/edit").get_data(as_text=True)
+    assert f'selected value="{alice.id}"' in html
+
+
+def test_member_users_must_be_active(admin_client):
+    retired = models.User(username="retired", roles=["user"], status="inactive").save()
+    response = admin_client.post(
+        "/projects/create",
+        data={
+            "name": "Team",
+            "source": "department",
+            "project_type": "AI/LLM",
+            "stage": "open",
+            "member_users": [str(retired.id)],
+        },
+    )
+    assert response.status_code == 200
+    assert models.Project.objects.count() == 0
+    assert "retired" not in admin_client.get("/projects/create").get_data(as_text=True)
