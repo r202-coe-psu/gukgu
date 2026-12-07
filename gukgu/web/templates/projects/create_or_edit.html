@@ -40,6 +40,28 @@
       <i class="ph ph-plus"></i> เพิ่มสมาชิก
     </button>
   </fieldset>
+  {# Checkboxes instead of a multi-select: picking several people needs no Ctrl+click #}
+  {% set selected_member_users = form.member_users.data or [] %}
+  <fieldset class="fieldset">
+    <legend class="fieldset-legend">{{ form.member_users.label.text }}</legend>
+    <p class="text-sm text-base-content/60">
+      คนที่ติ๊กจะเพิ่ม/แก้/ลบ/ติ๊กงานย่อยของโปรเจกต์ได้ และเลือกเป็นคนรับผิดชอบงานได้ (เลือกได้หลายคน)
+    </p>
+    <div class="bg-base-200 rounded-box p-4 space-y-2">
+      {% for value, label in form.member_users.choices %}
+      <label class="flex items-center gap-2">
+        <input type="checkbox" class="checkbox" name="{{ form.member_users.name }}" value="{{ value }}"
+          {% if value in selected_member_users %}checked{% endif %}>
+        {{ label }}
+      </label>
+      {% else %}
+      <p class="text-sm text-base-content/60">ยังไม่มีผู้ใช้ในระบบ</p>
+      {% endfor %}
+    </div>
+    {% for error in form.member_users.errors %}
+    <p class="text-error text-sm">{{ error }}</p>
+    {% endfor %}
+  </fieldset>
   {{ renderer.base_render(form.deadline) }}
 
   <div class="flex justify-end gap-2 pt-4">

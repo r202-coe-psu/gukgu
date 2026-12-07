@@ -56,6 +56,9 @@ class Project(me.Document):
     progress = me.IntField(required=True, default=0, min_value=0, max_value=100)
     deadline = me.DateField()
     members = me.ListField(me.StringField(max_length=255))
+    # User accounts that may manage this project's tasks; `members` above stays
+    # as free-text display names
+    member_users = me.ListField(me.ReferenceField("User", dbref=True))
 
     status = me.StringField(
         required=True,
@@ -67,6 +70,16 @@ class Project(me.Document):
     creator = me.ReferenceField("User", dbref=True)
     updated_date = me.DateTimeField(required=True, default=datetime.datetime.now)
     updater = me.ReferenceField("User", dbref=True)
+
+    def has_member(self, user):
+        """True if `user` is one of the project's member accounts."""
+        # Compare ids so a reference to a since-removed user cannot break the check
+        user_id = getattr(user, "id", None)
+        if user_id is None:
+            return False
+        return any(
+            getattr(member, "id", None) == user_id for member in self.member_users
+        )
 
     def display_status(self):
         return dict(PROJECT_STATUS_CHOICES).get(self.status, self.status)
