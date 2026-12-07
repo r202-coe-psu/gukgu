@@ -54,9 +54,13 @@ def index():
     except Exception:
         pagination = Pagination(projects, 1, per_page=PER_PAGE)
 
+    # Card progress comes from the project's tasks; one query for the whole page
+    progress_by_project = task_services.get_progress_by_project(pagination.items)
+
     return render_template(
         "projects/index.html",
         projects_pagination=pagination,
+        progress_by_project=progress_by_project,
         form=form,
         search=search,
         source=source,

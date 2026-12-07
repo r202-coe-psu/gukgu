@@ -83,10 +83,12 @@
       </div>
       {% endif %}
       <div class="mt-4 pt-4 border-t border-base-200">
-        <progress class="progress progress-primary w-full" value="{{ project.progress }}" max="100"></progress>
+        {# Percent of the project's tasks that are done, computed on every request #}
+        {% set task_percent = progress_by_project[project.id][2] %}
+        <progress class="progress progress-primary w-full" value="{{ task_percent }}" max="100"></progress>
         <div class="flex items-center justify-between text-sm mt-2">
           <span class="font-semibold">
-            {{ project.progress }}% ·
+            {{ task_percent }}% ·
             {% if member_count %}{{ member_count }} คน{% else %}ยังไม่มีคน{% endif %}
           </span>
           {% if project.deadline %}

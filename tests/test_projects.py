@@ -171,7 +171,8 @@ def test_edit_form_shows_current_member_users(admin_client, admin):
     alice = models.User(username="alice", roles=["user"]).save()
     project = models.Project(name="Team", member_users=[alice], creator=admin).save()
     html = admin_client.get(f"/projects/{project.id}/edit").get_data(as_text=True)
-    assert f'selected value="{alice.id}"' in html
+    html = " ".join(html.split())
+    assert f'value="{alice.id}" checked' in html
 
 
 def test_member_users_must_be_active(admin_client):

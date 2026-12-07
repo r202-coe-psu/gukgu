@@ -336,15 +336,18 @@ def test_sidebar_has_my_tasks_menu(member_client):
     assert 'href="/tasks"' in html
 
 
-def test_project_cards_keep_admin_entered_progress(member_client, project, admin):
-    # Project cards show the progress the admin typed in, not the task ratio
+def test_project_cards_show_task_progress(member_client, project, admin):
+    # The stored progress field is ignored; cards use the ratio of done tasks
     project.update(set__progress=25)
     for i in range(5):
         models.Task(project=project, title=f"T{i}", is_done=i < 3).save()
+    models.Task(project=project, title="Gone", status="inactive").save()
+    models.Project(name="Empty", creator=admin).save()
 
     html = " ".join(member_client.get("/projects").get_data(as_text=True).split())
-    assert "25% ·" in html
-    assert "60% ·" not in html
+    assert "60% · ยังไม่มีคน" in html
+    assert "25% ·" not in html
+    assert "0% · ยังไม่มีคน" in html
 
 
 def test_progress_by_project_counts_each_project(project, admin):
@@ -390,3 +393,18 @@ def test_text_members_alone_cannot_manage_tasks(app, admin):
     )
     assert response.status_code == 403
     assert models.Task.objects.count() == 0
+
+
+def test_create_rejects_title_of_only_spaces(member_client, project):
+    response = member_client.post(
+        f"/tasks/create?project_id={project.id}", data={"title": "   "}
+    )
+    assert response.status_code == 200
+    assert models.Task.objects.count() == 0
+
+
+def test_create_strips_title(member_client, project):
+    member_client.post(
+        f"/tasks/create?project_id={project.id}", data={"title": "  Draft  "}
+    )
+    assert models.Task.objects.get().title == "Draft"
