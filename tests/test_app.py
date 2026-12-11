@@ -33,7 +33,7 @@ def test_admin_can_create_user(admin_client):
         "/users/create",
         data={
             "username": "staff01",
-            "password": "password1234",
+            "password": "Password1234!",
             "first_name": "Staff",
             "last_name": "One",
             "email": "staff01@example.com",
@@ -42,7 +42,7 @@ def test_admin_can_create_user(admin_client):
     )
     assert response.status_code == 302
     user = models.User.objects(username="staff01").first()
-    assert user.check_password("password1234")
+    assert user.check_password("Password1234!")
     assert user.roles == ["user"]
 
 

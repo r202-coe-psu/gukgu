@@ -10,12 +10,21 @@
 {% endblock back_button %}
 
 {% block content %}
+{% macro password_hint() %}
+<ul class="list-disc pl-5 text-sm opacity-70">
+  <li>ต้องมีตัวอักษรอย่างน้อย 8 ตัว</li>
+  <li>ต้องมีตัวอักษรพิมพ์ใหญ่ A - Z อย่างน้อย 1 ตัว</li>
+  <li>ต้องมีอักขระพิเศษ เช่น @ & * ! ประกอบอยู่ด้วย</li>
+  <li>ต้องมีตัวเลขประกอบอย่างน้อย 1 ตัว</li>
+</ul>
+{% endmacro %}
 <form method="post" class="card bg-base-0 card-body space-y-2 max-w-2xl">
   {{ form.hidden_tag() }}
 
   {{ renderer.base_render(form.username) }}
-  {% if form.password %}
+{% if form.password %}
   {{ renderer.base_render(form.password) }}
+  {{ password_hint() }}
   {% endif %}
   {{ renderer.base_render(form.first_name) }}
   {{ renderer.base_render(form.last_name) }}
@@ -23,6 +32,7 @@
   {{ renderer.render_select_field(form.roles, class_="h-auto") }}
   {% if form.reset_password %}
   {{ renderer.base_render(form.reset_password) }}
+  {{ password_hint() }}
   {% endif %}
 
   <div class="flex justify-end gap-2 pt-4">
@@ -30,4 +40,27 @@
     <button type="submit" class="btn btn-primary">บันทึก</button>
   </div>
 </form>
+<script>
+  document.querySelectorAll('input[type="password"]').forEach(function (input) {
+    var wrapper = document.createElement('div');
+    wrapper.className = 'relative';
+    input.parentNode.insertBefore(wrapper, input);
+    wrapper.appendChild(input);
+    input.classList.add('pr-10');
+
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'absolute inset-y-0 right-0 flex items-center px-3';
+    button.innerHTML = '<i class="ph ph-eye"></i>';
+    wrapper.appendChild(button);
+
+    button.addEventListener('click', function () {
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      button.innerHTML = show
+        ? '<i class="ph ph-eye-slash"></i>'
+        : '<i class="ph ph-eye"></i>';
+    });
+  });
+</script>
 {% endblock content %}
