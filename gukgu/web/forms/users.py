@@ -9,6 +9,7 @@ from wtforms import (
 
 from gukgu.models.users import USER_ROLES
 
+from gukgu.web.forms.password_rules import validate_password_strength
 
 class BaseUserForm(FlaskForm):
     username = StringField(
@@ -25,7 +26,11 @@ class BaseUserForm(FlaskForm):
 class CreateUserForm(BaseUserForm):
     password = PasswordField(
         "รหัสผ่าน",
-        [validators.DataRequired(), validators.Length(min=8)],
+        [
+            validators.DataRequired(),
+            validators.Length(min=8, message="รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร"),
+            validate_password_strength,
+        ],
         description="รหัสผ่านต้องมีความยาวอย่างน้อย 8 ตัวอักษร",
     )
     roles = SelectMultipleField(
@@ -43,7 +48,11 @@ class EditUserForm(BaseUserForm):
     )
     reset_password = PasswordField(
         "รีเซ็ตรหัสผ่าน",
-        [validators.Optional(), validators.Length(min=8)],
+        [
+            validators.Optional(),
+            validators.Length(min=8, message="รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร"),
+            validate_password_strength,
+        ],
         description="ระบุรหัสผ่านใหม่หากต้องการรีเซ็ตรหัสผ่าน",
     )
 
